@@ -639,10 +639,10 @@ export default function Page() {
               Bragi Studio
             </h3>
             <p className="mt-6 text-lg leading-8 text-slate-300">
-              A one-page homepage for Bragi Studio, which turns customer photos into custom AI-made portrait art in different styles, with ordering through Etsy.
+              A one-page homepage for Bragi Studio, which turns customers’ pet photos into custom AI-made portraits in a choice of styles, with ordering through Etsy.
             </p>
             <a
-              href="https://bragistudionetlifyapp.netlify.app"
+              href="https://bragistudio.netlify.app"
               target="_blank"
               rel="noreferrer"
               className="mt-8 inline-block rounded-2xl bg-slate-100 px-6 py-3 font-medium text-slate-950 transition hover:scale-[1.02]"
