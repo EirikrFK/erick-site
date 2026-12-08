@@ -229,10 +229,12 @@ export default function Page() {
   };
 
   return (
-    <main className="min-h-screen overflow-x-hidden bg-slate-950 text-slate-100">
-      <div className="fixed inset-0 -z-10 bg-[radial-gradient(circle_at_top,rgba(56,189,248,0.14),transparent_30%),radial-gradient(circle_at_bottom_right,rgba(139,92,246,0.12),transparent_30%),linear-gradient(to_bottom,#020617,#020617)]" />
+    <main className="relative isolate min-h-screen overflow-x-hidden bg-slate-950 text-slate-100">
+      {/* Decorative background layers (pure CSS, defined in globals.css) */}
+      <div aria-hidden="true" className="page-grid" />
 
-      <section>
+      <section className="relative">
+        <div aria-hidden="true" className="hero-glow" />
         <div className="mx-auto max-w-6xl px-6 pb-24 pt-12 md:pb-32 md:pt-16">
           <div className="mx-auto max-w-4xl text-center">
             <div className="mb-10 flex items-center justify-center gap-6">
