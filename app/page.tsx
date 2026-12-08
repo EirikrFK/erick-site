@@ -22,10 +22,9 @@ const PROMPTS = [
   "Can this work for my business?",
 ];
 
-// Formspree form ID (the part after /f/ in the form endpoint).
-// Set NEXT_PUBLIC_FORMSPREE_FORM_ID in Vercel; the form's destination email
+// Formspree endpoint for lead submissions. The destination email
 // (erick.madrid@huginnassist.com) is configured in the Formspree dashboard.
-const FORMSPREE_FORM_ID = process.env.NEXT_PUBLIC_FORMSPREE_FORM_ID;
+const FORMSPREE_ENDPOINT = "https://formspree.io/f/xbgylvod";
 const CONTACT_EMAIL = "erick.madrid@huginnassist.com";
 
 export default function Page() {
@@ -172,18 +171,17 @@ export default function Page() {
 
     if (!leadForm.name || !leadForm.email || !leadForm.business) return;
 
-    if (!FORMSPREE_FORM_ID) {
-      setLeadError(
-        `The form isn't connected yet. Please email ${CONTACT_EMAIL} directly.`
-      );
-      return;
-    }
-
     setLeadSending(true);
     setLeadError("");
 
+    // Everything the visitor said in the chat, in order.
+    const chatMessage = messages
+      .filter((m) => m.role === "user")
+      .map((m) => m.text)
+      .join("\n");
+
     try {
-      const res = await fetch(`https://formspree.io/f/${FORMSPREE_FORM_ID}`, {
+      const res = await fetch(FORMSPREE_ENDPOINT, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -193,6 +191,7 @@ export default function Page() {
           name: leadForm.name,
           email: leadForm.email,
           business: leadForm.business,
+          message: chatMessage || "(no chat message)",
           _subject: `New Huginn Assist lead: ${leadForm.business}`,
           source: "Huginn Assist demo chat",
         }),
