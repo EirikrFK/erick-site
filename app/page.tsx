@@ -699,7 +699,7 @@ export default function Page() {
               Email Erick
             </a>
             <a
-              href="https://www.tiktok.com/@theforgotenwanderer"
+              href="https://www.tiktok.com/@erick.automation"
               className="rounded-2xl border border-slate-700 bg-slate-900/30 px-6 py-3 font-medium text-slate-100 transition hover:scale-[1.02] hover:border-slate-500"
               target="_blank"
               rel="noreferrer"
