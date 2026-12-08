@@ -22,6 +22,12 @@ const PROMPTS = [
   "Can this work for my business?",
 ];
 
+// Formspree form ID (the part after /f/ in the form endpoint).
+// Set NEXT_PUBLIC_FORMSPREE_FORM_ID in Vercel; the form's destination email
+// (erick.madrid@huginnassist.com) is configured in the Formspree dashboard.
+const FORMSPREE_FORM_ID = process.env.NEXT_PUBLIC_FORMSPREE_FORM_ID;
+const CONTACT_EMAIL = "erick.madrid@huginnassist.com";
+
 export default function Page() {
   const [messages, setMessages] = useState<Message[]>([
     {
@@ -33,6 +39,8 @@ export default function Page() {
   const [inputValue, setInputValue] = useState("");
   const [showLeadForm, setShowLeadForm] = useState(false);
   const [leadSubmitted, setLeadSubmitted] = useState(false);
+  const [leadSending, setLeadSending] = useState(false);
+  const [leadError, setLeadError] = useState("");
   const [leadForm, setLeadForm] = useState<LeadForm>({
     name: "",
     email: "",
@@ -95,7 +103,7 @@ export default function Page() {
       t.includes("scripted") ||
       t.includes("demo")
     ) {
-      return "This is a working assistant experience built to simulate real business interaction flow — not just a static scripted demo.";
+      return "This is an interactive demo with prepared answers to common questions. A version built for your business would be set up around your own services, pricing, and customer flow.";
     }
 
     if (
@@ -159,24 +167,45 @@ export default function Page() {
     }));
   };
 
-  const handleLeadSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+  const handleLeadSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
 
     if (!leadForm.name || !leadForm.email || !leadForm.business) return;
 
-    const savedLeads = JSON.parse(
-      localStorage.getItem("huginn_assist_leads") || "[]"
-    );
+    if (!FORMSPREE_FORM_ID) {
+      setLeadError(
+        `The form isn't connected yet. Please email ${CONTACT_EMAIL} directly.`
+      );
+      return;
+    }
 
-    const nextLead = {
-      ...leadForm,
-      createdAt: new Date().toISOString(),
-    };
+    setLeadSending(true);
+    setLeadError("");
 
-    localStorage.setItem(
-      "huginn_assist_leads",
-      JSON.stringify([...savedLeads, nextLead])
-    );
+    try {
+      const res = await fetch(`https://formspree.io/f/${FORMSPREE_FORM_ID}`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Accept: "application/json",
+        },
+        body: JSON.stringify({
+          name: leadForm.name,
+          email: leadForm.email,
+          business: leadForm.business,
+          _subject: `New Huginn Assist lead: ${leadForm.business}`,
+          source: "Huginn Assist demo chat",
+        }),
+      });
+
+      if (!res.ok) throw new Error(`Form service responded ${res.status}`);
+    } catch {
+      setLeadSending(false);
+      setLeadError(
+        `Something went wrong sending that. Please try again or email ${CONTACT_EMAIL}.`
+      );
+      return;
+    }
 
     setMessages((prev) => [
       ...prev,
@@ -186,10 +215,11 @@ export default function Page() {
       },
       {
         role: "assistant",
-        text: "Perfect — I’ve saved that. Erick can follow up with you directly about building Huginn Assist for your business.",
+        text: "Thanks — your details have been sent to Erick. He’ll follow up with you directly by email.",
       },
     ]);
 
+    setLeadSending(false);
     setLeadSubmitted(true);
     setShowLeadForm(false);
     setLeadForm({
@@ -240,7 +270,7 @@ export default function Page() {
             </p>
 
             <p className="mt-2 text-sm font-medium text-sky-300">
-              Built for real business use — not just a demo.
+              Built for real small-business use.
             </p>
 
             <div className="mt-8 flex flex-wrap justify-center gap-4">
@@ -257,6 +287,12 @@ export default function Page() {
                 How It Works
               </a>
               <a
+                href="#web-design"
+                className="rounded-2xl border border-sky-400/30 bg-slate-900/60 px-6 py-3 font-medium text-sky-200 backdrop-blur transition hover:scale-[1.02] hover:border-sky-300"
+              >
+                Web Design
+              </a>
+              <a
                 href="#contact"
                 className="rounded-2xl border border-slate-700 bg-slate-900/30 px-6 py-3 font-medium text-slate-100 transition hover:scale-[1.02] hover:border-slate-500"
               >
@@ -270,7 +306,7 @@ export default function Page() {
       <section>
         <div className="mx-auto max-w-4xl px-6 pb-10 text-center md:pb-14">
           <p className="text-xl font-medium leading-8 text-sky-300 md:text-2xl">
-            This isn’t a demo — it’s how your business could respond to customers 24/7.
+            Try the interactive demo to see how your business could respond to customers 24/7.
           </p>
         </div>
       </section>
@@ -413,7 +449,7 @@ export default function Page() {
             </div>
 
             <p className="mt-8 text-sm text-sky-300">
-              This is a working assistant — not a scripted demo.
+              This is an interactive demo with prepared answers to common questions.
             </p>
           </div>
 
@@ -423,7 +459,7 @@ export default function Page() {
               <div className="mb-4 flex items-center justify-between">
                 <div>
                   <p className="text-sm uppercase tracking-[0.2em] text-sky-300">
-                    Live assistant
+                    Interactive demo
                   </p>
                   <h3 className="mt-2 text-2xl font-semibold text-white">
                     Huginn Assist
@@ -514,19 +550,26 @@ export default function Page() {
 
                   <button
                     type="submit"
-                    className="w-full rounded-2xl bg-gradient-to-r from-sky-400 to-violet-500 px-4 py-3 text-sm font-medium text-white transition hover:scale-[1.02]"
+                    disabled={leadSending}
+                    className="w-full rounded-2xl bg-gradient-to-r from-sky-400 to-violet-500 px-4 py-3 text-sm font-medium text-white transition hover:scale-[1.02] disabled:cursor-not-allowed disabled:opacity-60"
                   >
-                    Send to Erick
+                    {leadSending ? "Sending…" : "Send to Erick"}
                   </button>
 
-                  <p className="text-xs text-slate-400">
-                    Demo version: lead info is saved in this browser using localStorage.
-                  </p>
+                  {leadError ? (
+                    <p className="text-xs text-rose-300" role="alert">
+                      {leadError}
+                    </p>
+                  ) : (
+                    <p className="text-xs text-slate-400">
+                      Your details go straight to Erick’s inbox.
+                    </p>
+                  )}
                 </form>
               )}
 
               <p className="mt-4 text-sm text-slate-400">
-                This is a working assistant experience built to simulate real business interaction flow.
+                Interactive demo: answers are prepared in advance to show how the conversation and lead capture flow work.
               </p>
             </div>
           </div>
@@ -557,6 +600,55 @@ export default function Page() {
             <p className="mt-6 text-lg leading-8 text-slate-300">
               I focus on real use cases, simple implementation paths, and systems that can grow over time instead of flashy tech that looks impressive but solves nothing.
             </p>
+          </div>
+        </div>
+      </section>
+
+      <section className="mx-auto max-w-6xl px-6 py-24" id="web-design">
+        <div className="grid gap-14 lg:grid-cols-2 lg:items-start">
+          <div>
+            <p className="text-sm uppercase tracking-[0.25em] text-sky-300">
+              Web Design
+            </p>
+            <h2 className="mt-3 text-4xl font-semibold text-white">
+              Websites for local small businesses
+            </h2>
+            <p className="mt-6 max-w-xl text-lg leading-8 text-slate-300">
+              I redesign outdated or broken websites and build new ones for local small businesses — restaurants, auto shops, salons, landscapers, and more.
+            </p>
+            <div className="mt-8 grid gap-4 sm:grid-cols-2">
+              {[
+                "Redesigns of outdated or broken sites",
+                "New sites for businesses without one",
+              ].map((item) => (
+                <div
+                  key={item}
+                  className="rounded-2xl bg-slate-900/40 p-6 text-slate-200"
+                >
+                  <p className="text-base leading-7">{item}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div className="rounded-[2rem] bg-gradient-to-br from-sky-500/10 to-violet-500/10 p-8">
+            <p className="text-sm uppercase tracking-[0.25em] text-sky-300">
+              Portfolio
+            </p>
+            <h3 className="mt-3 text-3xl font-semibold text-white">
+              Bragi Studio
+            </h3>
+            <p className="mt-6 text-lg leading-8 text-slate-300">
+              A one-page homepage for Bragi Studio, which turns customer photos into custom AI-made portrait art in different styles, with ordering through Etsy.
+            </p>
+            <a
+              href="https://bragistudionetlifyapp.netlify.app"
+              target="_blank"
+              rel="noreferrer"
+              className="mt-8 inline-block rounded-2xl bg-slate-100 px-6 py-3 font-medium text-slate-950 transition hover:scale-[1.02]"
+            >
+              View the Bragi Studio site
+            </a>
           </div>
         </div>
       </section>
@@ -598,10 +690,6 @@ export default function Page() {
             erick.madrid@huginnassist.com
           </a>
 
-          <p className="mt-4 text-sm text-slate-400">
-            Built and maintained by a real developer — not just an automated tool.
-          </p>
-
           <div className="mt-8 flex flex-wrap gap-4">
             <a
               href="mailto:erick.madrid@huginnassist.com"
@@ -622,9 +710,9 @@ export default function Page() {
       </section>
 
       <footer className="py-8 text-center text-sm text-slate-400">
-        <div>ErickAutomation | Huginn Assist</div>
+        <div>ErickAutomation | Huginn Assist | Web Design</div>
         <div className="mt-1">
-          AI-powered business assistant for customer interaction and lead capture
+          AI assistants and websites for local small businesses
         </div>
         <div className="mt-1">Contact: erick.madrid@huginnassist.com</div>
       </footer>
