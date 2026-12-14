@@ -13,9 +13,9 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "ErickAutomation | Huginn Assist & Small-Business Web Design",
+  title: "Huginn Assist | Websites, Lead Capture & Meta Ads for Albuquerque Businesses",
   description:
-    "Huginn Assist, an AI assistant that answers customer questions and captures leads, plus website redesigns and new sites for local small businesses.",
+    "Huginn Assist helps Albuquerque auto shops, landscapers, and local service businesses never miss a customer: 24/7 lead capture, websites, and Meta ads.",
 };
 
 export default function RootLayout({
