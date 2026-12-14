@@ -55,7 +55,7 @@ function getReply(input: string): Reply {
   if (/(\bauto\b|mechanic|brakes?|oil change|\btires?\b|garage|vehicle|car repair)/.test(t)) {
     return { text: REPLIES.auto, askContact: true };
   }
-  if (/(albuquerque|rio rancho|bernalillo|new mexico|\bnm\b|\bserve\b|local)/.test(t)) {
+  if (/(albuquerque|rio rancho|bernalillo|new mexico|\bnm\b|\bserve\b|local)/.test(t) && !/(cost|price|pricing|how much)/.test(t)) {
     return { text: REPLIES.albuquerque, askContact: false };
   }
   if (/(cost|price|pricing|how much|\brates?\b|\bfees?\b|package|monthly)/.test(t)) {
