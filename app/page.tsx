@@ -32,13 +32,13 @@ const PROMPTS = [
 
 const REPLIES = {
   cost: "Real numbers: a Launch Website is $750 one-time. Huginn Assist lead capture is $500 setup + $297/month. The full Growth System — website help, assistant, and Meta ads management — is $1,250 setup + $697/month, with ad budget paid directly to Meta. Right now I'm taking 3 founding clients in Albuquerque at $750 setup + $497/month for the first 3 months. Want me to send the breakdown? Leave your name and best email or phone below.",
-  auto: "For an auto shop, I'd train the assistant on your services, hours, and pricing. After hours it answers questions like 'Do you do brakes?' or 'How much for an oil change?', then captures the customer's name, phone, vehicle, and service needed, and notifies you instantly — so your morning starts with a callback list instead of missed calls. If you close early, it covers every evening inquiry. Want to see it answer as your shop? Leave your business name and best contact below.",
+  auto: "For an auto shop, I'd train the assistant on your services, hours, and pricing. After hours it answers questions like 'Do you do brakes?' or 'How much for an oil change?', then captures the customer's name, phone, vehicle, and service needed, and notifies you instantly — so your morning starts with a callback list instead of missed calls. If you close early, it covers every evening inquiry. Want to see it answer as your shop? Leave your business name and best contact below. It doesn't book into your calendar by itself — it captures the job details and notifies you instantly so you can confirm the appointment with one text or call.",
   landscaping:
     "For a landscaping company, the assistant answers questions about services, service area, and free estimates, then captures name, phone, address area, and job type — cleanup, maintenance, sprinkler repair — even evenings and weekends when homeowners are searching. You get notified instantly and can reply first, which is usually who wins the job. Want a demo built around your services? Leave your business name and best contact below.",
   albuquerque:
-    "Yes — I'm local in Albuquerque and work with businesses in Albuquerque, Rio Rancho, Bernalillo, and nearby. Everything can be handled by text and email if you prefer.",
+    "Yes — I'm Erick, the owner, and I'm local in Albuquerque (I also serve Rio Rancho and Bernalillo). I do most things in writing so nothing gets lost: text me at (575) 489-9282, email erick.madrid@huginnassist.com, or use the form below and I'll reply within one business day. If you'd rather talk it through by phone, leave your number and a good time and I'll call you.",
   human:
-    "Of course. I'm Erick, the owner. Email me at erick.madrid@huginnassist.com or use the contact form below and I'll reply within one business day. If you'd rather text, leave your number in the form and I'll text you.",
+    "Yes — I'm Erick, the owner, and I'm local in Albuquerque (I also serve Rio Rancho and Bernalillo). I do most things in writing so nothing gets lost: text me at (575) 489-9282, email erick.madrid@huginnassist.com, or use the form below and I'll reply within one business day. If you'd rather talk it through by phone, leave your number and a good time and I'll call you.",
   fallback:
     "Good question — that one's better answered by Erick directly so you get an exact answer, not a guess. Leave your name and best email or phone below, or email erick.madrid@huginnassist.com, and he'll reply within one business day.",
 };
@@ -56,7 +56,7 @@ function getReply(input: string): Reply {
     return { text: REPLIES.auto, askContact: true };
   }
   if (/(albuquerque|rio rancho|bernalillo|new mexico|\bnm\b|\bserve\b|local)/.test(t) && !/(cost|price|pricing|how much)/.test(t)) {
-    return { text: REPLIES.albuquerque, askContact: false };
+    return { text: REPLIES.albuquerque, askContact: true };
   }
   if (/(cost|price|pricing|how much|\brates?\b|\bfees?\b|package|monthly)/.test(t)) {
     return { text: REPLIES.cost, askContact: true };
@@ -328,6 +328,7 @@ export default function Page() {
             <a href="#pricing" className="hover:text-sky-300">Pricing</a>
             <a href="#web-design" className="hover:text-sky-300">Web Design</a>
             <a href="#faq" className="hover:text-sky-300">FAQ</a>
+            <a href="sms:+15754899282" className="hover:text-sky-300">Text (575) 489-9282</a>
           </nav>
 
           <a
@@ -345,6 +346,7 @@ export default function Page() {
           <a href="#pricing">Pricing</a>
           <a href="#web-design">Web Design</a>
           <a href="#faq">FAQ</a>
+          <a href="sms:+15754899282">Text me</a>
         </nav>
       </header>
 
@@ -625,7 +627,7 @@ export default function Page() {
             Now taking 3 founding clients in Albuquerque.
           </h3>
           <p className="mt-3 max-w-3xl text-lg leading-8 text-slate-200">
-            Growth System at $750 setup + $497/month for your first 3 months (then $697/month), or a Launch Website for $500 — in exchange for honest feedback and a testimonial if you’re happy. Founding price locked for 6 months.
+            Growth System at $750 setup + $497/month for your first 3 months (then $697/month), or a Launch Website for $500 — in exchange for honest feedback and a testimonial if you’re happy. Founding rate applies to your first 3 months; standard $697/month after that. No long contract — 90-day initial term, then month-to-month.
           </p>
           <a
             href="#contact"
@@ -679,6 +681,9 @@ export default function Page() {
             </h3>
             <p className="mt-6 text-lg leading-8 text-slate-300">
               A one-page homepage for Bragi Studio, which turns customers’ pet photos into custom AI-made portraits in a choice of styles, with ordering through Etsy.
+            </p>
+            <p className="mt-3 text-base leading-7 text-slate-300">
+              Example build: Bragi Studio — shows the design and the assistant answering customer questions and capturing contact details, the same setup I’d build for your shop.
             </p>
             <p className="mt-3 text-sm text-slate-400">
               Client examples are coming with my founding clients.
@@ -738,9 +743,20 @@ export default function Page() {
               Prefer writing over phone calls? Same here. Send this form or email me — I reply within one business day.
             </p>
 
+            <p className="mt-5 text-lg leading-8 text-slate-200">
+              Prefer to text? Text me at{" "}
+              <a
+                href="sms:+15754899282"
+                className="font-medium text-sky-300 underline underline-offset-4"
+              >
+                (575) 489-9282
+              </a>{" "}
+              — I reply within one business day.
+            </p>
+
             <a
               href={`mailto:${CONTACT_EMAIL}`}
-              className="mt-6 inline-block break-all text-xl font-medium text-sky-300 underline underline-offset-4"
+              className="mt-4 inline-block break-all text-xl font-medium text-sky-300 underline underline-offset-4"
             >
               {CONTACT_EMAIL}
             </a>
@@ -898,6 +914,9 @@ export default function Page() {
       <footer className="py-8 text-center text-sm text-slate-400">
         <div>© 2026 Huginn Assist · Albuquerque, New Mexico</div>
         <div className="mt-1">Contact: {CONTACT_EMAIL}</div>
+        <p id="privacy" className="mx-auto mt-4 max-w-2xl px-6 text-xs leading-5 text-slate-400">
+          Privacy: Details you send through this site go only to Erick at Huginn Assist. No spam, no sharing or selling. To have your details deleted, email {CONTACT_EMAIL}.
+        </p>
       </footer>
     </main>
   );
