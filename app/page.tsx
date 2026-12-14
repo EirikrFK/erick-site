@@ -1,203 +1,258 @@
 "use client";
 
 import Image from "next/image";
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 
 type Message = {
   role: "assistant" | "user";
   text: string;
 };
 
-type LeadForm = {
-  name: string;
-  email: string;
-  business: string;
+type Reply = {
+  text: string;
+  askContact: boolean;
 };
 
-const PROMPTS = [
-  "What services do you offer?",
-  "How much does it cost?",
-  "I want to book",
-  "How do you capture leads?",
-  "Can this work for my business?",
-];
+type Need = "Website" | "Lead capture" | "Ads + full system" | "Not sure";
 
-// Formspree endpoint for lead submissions. The destination email
+type SendStatus = "idle" | "sending" | "sent" | "error";
+
+// Formspree endpoint for all form submissions. The destination email
 // (erick.madrid@huginnassist.com) is configured in the Formspree dashboard.
 const FORMSPREE_ENDPOINT = "https://formspree.io/f/xbgylvod";
 const CONTACT_EMAIL = "erick.madrid@huginnassist.com";
+
+const PROMPTS = [
+  "How much does it cost?",
+  "I run an auto shop — how would this work?",
+  "I run a landscaping company — how would this work?",
+  "Do you serve Albuquerque?",
+  "Can I talk to a human?",
+];
+
+const REPLIES = {
+  cost: "Real numbers: a Launch Website is $750 one-time. Huginn Assist lead capture is $500 setup + $297/month. The full Growth System — website help, assistant, and Meta ads management — is $1,250 setup + $697/month, with ad budget paid directly to Meta. Right now I'm taking 3 founding clients in Albuquerque at $750 setup + $497/month for the first 3 months. Want me to send the breakdown? Leave your name and best email or phone below.",
+  auto: "For an auto shop, I'd train the assistant on your services, hours, and pricing. After hours it answers questions like 'Do you do brakes?' or 'How much for an oil change?', then captures the customer's name, phone, vehicle, and service needed, and notifies you instantly — so your morning starts with a callback list instead of missed calls. If you close early, it covers every evening inquiry. Want to see it answer as your shop? Leave your business name and best contact below.",
+  landscaping:
+    "For a landscaping company, the assistant answers questions about services, service area, and free estimates, then captures name, phone, address area, and job type — cleanup, maintenance, sprinkler repair — even evenings and weekends when homeowners are searching. You get notified instantly and can reply first, which is usually who wins the job. Want a demo built around your services? Leave your business name and best contact below.",
+  albuquerque:
+    "Yes — I'm local in Albuquerque and work with businesses in Albuquerque, Rio Rancho, Bernalillo, and nearby. Everything can be handled by text and email if you prefer.",
+  human:
+    "Of course. I'm Erick, the owner. Email me at erick.madrid@huginnassist.com or use the contact form below and I'll reply within one business day. If you'd rather text, leave your number in the form and I'll text you.",
+  fallback:
+    "Good question — that one's better answered by Erick directly so you get an exact answer, not a guess. Leave your name and best email or phone below, or email erick.madrid@huginnassist.com, and he'll reply within one business day.",
+};
+
+function getReply(input: string): Reply {
+  const t = input.trim().toLowerCase();
+
+  if (/(human|real person|talk to|speak to|speak with|erick)/.test(t)) {
+    return { text: REPLIES.human, askContact: true };
+  }
+  if (/(landscap|lawn|yard|sprinkler|garden)/.test(t)) {
+    return { text: REPLIES.landscaping, askContact: true };
+  }
+  if (/(\bauto\b|mechanic|brakes?|oil change|\btires?\b|garage|vehicle|car repair)/.test(t)) {
+    return { text: REPLIES.auto, askContact: true };
+  }
+  if (/(albuquerque|rio rancho|bernalillo|new mexico|\bnm\b|\bserve\b|local)/.test(t)) {
+    return { text: REPLIES.albuquerque, askContact: false };
+  }
+  if (/(cost|price|pricing|how much|\brates?\b|\bfees?\b|package|monthly)/.test(t)) {
+    return { text: REPLIES.cost, askContact: true };
+  }
+  return { text: REPLIES.fallback, askContact: true };
+}
+
+async function sendToFormspree(payload: Record<string, string>) {
+  const res = await fetch(FORMSPREE_ENDPOINT, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Accept: "application/json",
+    },
+    body: JSON.stringify(payload),
+  });
+  if (!res.ok) throw new Error(`Form service responded ${res.status}`);
+}
+
+const NEEDS: Need[] = ["Website", "Lead capture", "Ads + full system", "Not sure"];
+
+const PRICING = [
+  {
+    name: "Launch Website",
+    price: "$750 one-time",
+    forWho: "For businesses with no website, or one that needs replacing.",
+    features: [
+      "Up to 5 pages, mobile-first",
+      "Click-to-call, map, hours, contact/lead form",
+      "Basic local SEO + Google Business Profile check",
+      "2 revision rounds, live in 7–14 days after content",
+      "Optional care plan: $79/month",
+    ],
+    cta: "Start with a website",
+    need: "Website" as Need,
+    featured: false,
+  },
+  {
+    name: "Huginn Assist Lead Capture",
+    price: "$500 setup + $297/month",
+    forWho: "For businesses that get inquiries but answer too slowly.",
+    features: [
+      "AI assistant trained on your services, hours, pricing, FAQs",
+      "Answers 24/7, guides visitors toward booking",
+      "Captures name, phone, and email; instant notification to you",
+      "Monthly tuning + simple lead report",
+      "Month-to-month after the first 90 days",
+    ],
+    cta: "Capture more leads",
+    need: "Lead capture" as Need,
+    featured: false,
+  },
+  {
+    name: "Growth System",
+    price: "$1,250 setup + $697/month",
+    forWho:
+      "Ads bring customers in. Your site converts them. Huginn Assist captures every inquiry.",
+    features: [
+      "Everything in Lead Capture",
+      "Website refresh or dedicated landing page",
+      "Meta ads management: 1 lead campaign, local targeting",
+      "Lead form and/or click-to-call, 3 ad creatives/month",
+      "Lead tracking, monthly report + short results call",
+      "Recommended ad budget: $750–$1,000/month, paid directly to Meta",
+      "90-day initial term, then month-to-month",
+    ],
+    cta: "Build my growth system",
+    need: "Ads + full system" as Need,
+    featured: true,
+  },
+];
+
+const FAQS = [
+  {
+    q: "How fast can this be live?",
+    a: "Websites in 7–14 days after I have your content. Lead capture typically within the first week. Ads launch in week two, after you approve everything paused.",
+  },
+  {
+    q: "Do I have to sign a long contract?",
+    a: "Lead Capture is month-to-month after 90 days. Growth System starts with 90 days so ads have time to prove themselves, then month-to-month.",
+  },
+  {
+    q: "Who owns what?",
+    a: "You own your domain, website, and ad account. If we stop working together, they stay yours.",
+  },
+  {
+    q: "Do you guarantee leads?",
+    a: "No honest person can. I guarantee the system is built, live, tracked, and reported honestly every month.",
+  },
+  {
+    q: "What if the assistant doesn't know an answer?",
+    a: "It's trained on your services and FAQs, and for anything outside that it captures the customer's details and passes the question to you instead of guessing.",
+  },
+  {
+    q: "I'm not good with tech. What do I have to do?",
+    a: "Answer my questions about your business, approve the site and ads, and reply to captured leads promptly. I handle the build and upkeep.",
+  },
+];
+
+const inputClass =
+  "w-full rounded-2xl border border-slate-700 bg-slate-950 px-4 py-3 text-sm text-slate-100 outline-none placeholder:text-slate-500";
+const primaryButton =
+  "rounded-2xl bg-gradient-to-r from-sky-400 to-violet-500 px-6 py-3 font-medium text-white shadow-lg shadow-sky-500/20 transition hover:scale-[1.03] hover:shadow-sky-400/30";
 
 export default function Page() {
   const [messages, setMessages] = useState<Message[]>([
     {
       role: "assistant",
-      text: "Hi, I’m Huginn Assist. I can explain how this assistant helps businesses answer questions, guide customers, and capture leads.",
+      text: "Hi, I’m the Huginn Assist demo. Tap a question below or type your own.",
     },
   ]);
-
   const [inputValue, setInputValue] = useState("");
   const [showLeadForm, setShowLeadForm] = useState(false);
   const [leadSubmitted, setLeadSubmitted] = useState(false);
   const [leadSending, setLeadSending] = useState(false);
   const [leadError, setLeadError] = useState("");
-  const [leadForm, setLeadForm] = useState<LeadForm>({
+  const [leadForm, setLeadForm] = useState({
     name: "",
-    email: "",
     business: "",
+    phone: "",
+    email: "",
   });
 
-  const userMessageCount = useMemo(
-    () => messages.filter((m) => m.role === "user").length,
-    [messages]
-  );
+  const [contactForm, setContactForm] = useState({
+    name: "",
+    business: "",
+    phone: "",
+    email: "",
+    need: "Not sure" as Need,
+    message: "",
+    gotcha: "",
+  });
+  const [contactStatus, setContactStatus] = useState<SendStatus>("idle");
 
-  const getAssistantReply = (text: string): string => {
-    const t = text.trim().toLowerCase();
+  const chatRef = useRef<HTMLDivElement>(null);
+  const demoRef = useRef<HTMLElement>(null);
 
-    if (
-      t.includes("service") ||
-      t.includes("what do you offer") ||
-      t.includes("offer")
-    ) {
-      return "Huginn Assist can be tailored to answer customer questions, explain services, guide next steps, and support lead capture for a business website.";
-    }
+  // Keep the newest chat message in view (scrolls the chat box only).
+  useEffect(() => {
+    const el = chatRef.current;
+    if (el) el.scrollTo({ top: el.scrollHeight, behavior: "smooth" });
+  }, [messages]);
 
-    if (
-      t.includes("cost") ||
-      t.includes("price") ||
-      t.includes("pricing") ||
-      t.includes("how much")
-    ) {
-      return "Pricing depends on the setup, conversation flow, and lead capture needs. A version can be built around your services and workflow.";
-    }
-
-    if (
-      t.includes("book") ||
-      t.includes("booking") ||
-      t.includes("appointment") ||
-      t.includes("schedule")
-    ) {
-      return "Yes — Huginn Assist can help guide conversations toward booking by answering questions, collecting details, and moving visitors toward the next step.";
-    }
-
-    if (
-      t.includes("lead") ||
-      t.includes("capture") ||
-      t.includes("email") ||
-      t.includes("phone")
-    ) {
-      return "It can collect lead details like name, email, phone number, and business context so follow-up opportunities are less likely to get missed.";
-    }
-
-    if (
-      t.includes("business") ||
-      t.includes("would this work") ||
-      t.includes("can this work")
-    ) {
-      return "Yes — it’s built for real business use, especially small businesses that want faster customer response, better lead handling, and a simpler contact flow.";
-    }
-
-    if (
-      t.includes("real") ||
-      t.includes("scripted") ||
-      t.includes("demo")
-    ) {
-      return "This is an interactive demo with prepared answers to common questions. A version built for your business would be set up around your own services, pricing, and customer flow.";
-    }
-
-    if (
-      t.includes("analyze") ||
-      t.includes("analysis") ||
-      t.includes("friction") ||
-      t.includes("missed leads")
-    ) {
-      return "Huginn Analyze is the analysis layer of the system — built to identify lead friction, weak contact flow, and missed opportunity risks before improving the experience with Huginn Assist.";
-    }
-
-    if (
-      t.includes("contact") ||
-      t.includes("get one") ||
-      t.includes("started") ||
-      t.includes("reach erick") ||
-      t.includes("how do i get one")
-    ) {
-      return "If you'd like, I can connect you with Erick directly — you can also reach him at erick.madrid@huginnassist.com.";
-    }
-
-    return "Huginn Assist is designed to answer customer questions, guide service conversations, support booking flow, and capture leads automatically. You can ask about services, pricing, booking, or how it works for a business.";
-  };
-
-  const pushAssistantReply = (userText: string) => {
-    const assistantReply = getAssistantReply(userText);
-
-    const updatedMessages: Message[] = [
-      ...messages,
+  const pushReply = (userText: string) => {
+    const reply = getReply(userText);
+    setMessages((prev) => [
+      ...prev,
       { role: "user", text: userText },
-      { role: "assistant", text: assistantReply },
-    ];
-
-    if (!leadSubmitted && userMessageCount + 1 >= 2 && !showLeadForm) {
-      updatedMessages.push({
-        role: "assistant",
-        text: "Would you like to leave your email and business info so I can send your request to Erick.Automation?",
-      });
-      setShowLeadForm(true);
-    }
-
-    setMessages(updatedMessages);
+      { role: "assistant", text: reply.text },
+    ]);
+    if (reply.askContact) setShowLeadForm(true);
   };
 
   const handlePromptClick = (prompt: string) => {
-    pushAssistantReply(prompt);
+    demoRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    pushReply(prompt);
   };
 
   const handleSend = () => {
     const trimmed = inputValue.trim();
     if (!trimmed) return;
-    pushAssistantReply(trimmed);
+    pushReply(trimmed);
     setInputValue("");
   };
 
   const handleLeadChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target;
-    setLeadForm((prev) => ({
-      ...prev,
-      [name]: value,
-    }));
+    setLeadForm((prev) => ({ ...prev, [name]: value }));
   };
 
   const handleLeadSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
 
-    if (!leadForm.name || !leadForm.email || !leadForm.business) return;
+    if (!leadForm.name.trim() || (!leadForm.email.trim() && !leadForm.phone.trim())) {
+      setLeadError("Please add your name and an email or phone number.");
+      return;
+    }
 
     setLeadSending(true);
     setLeadError("");
 
-    // Everything the visitor said in the chat, in order.
     const chatMessage = messages
       .filter((m) => m.role === "user")
       .map((m) => m.text)
       .join("\n");
 
     try {
-      const res = await fetch(FORMSPREE_ENDPOINT, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Accept: "application/json",
-        },
-        body: JSON.stringify({
-          name: leadForm.name,
-          email: leadForm.email,
-          business: leadForm.business,
-          message: chatMessage || "(no chat message)",
-          _subject: `New Huginn Assist lead: ${leadForm.business}`,
-          source: "Huginn Assist demo chat",
-        }),
+      await sendToFormspree({
+        name: leadForm.name,
+        business: leadForm.business,
+        phone: leadForm.phone,
+        email: leadForm.email,
+        message: chatMessage || "(no chat message)",
+        _subject: `New Huginn Assist demo lead: ${leadForm.business || leadForm.name}`,
+        source: "Huginn Assist demo chat",
       });
-
-      if (!res.ok) throw new Error(`Form service responded ${res.status}`);
     } catch {
       setLeadSending(false);
       setLeadError(
@@ -209,23 +264,44 @@ export default function Page() {
     setMessages((prev) => [
       ...prev,
       {
-        role: "user",
-        text: `Name: ${leadForm.name} | Email: ${leadForm.email} | Business: ${leadForm.business}`,
-      },
-      {
         role: "assistant",
-        text: "Thanks — your details have been sent to Erick. He’ll follow up with you directly by email.",
+        text: "Thanks — your details have been sent to Erick. He’ll reply within one business day.",
       },
     ]);
-
     setLeadSending(false);
     setLeadSubmitted(true);
     setShowLeadForm(false);
-    setLeadForm({
-      name: "",
-      email: "",
-      business: "",
-    });
+    setLeadForm({ name: "", business: "", phone: "", email: "" });
+  };
+
+  const handleContactChange = (
+    e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>
+  ) => {
+    const { name, value } = e.target;
+    setContactForm((prev) => ({ ...prev, [name]: value }));
+  };
+
+  const handleContactSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    if (contactForm.gotcha) return; // spam trap
+    if (!contactForm.name.trim() || !contactForm.email.trim()) return;
+
+    setContactStatus("sending");
+    try {
+      await sendToFormspree({
+        name: contactForm.name,
+        business: contactForm.business,
+        phone: contactForm.phone,
+        email: contactForm.email,
+        need: contactForm.need,
+        message: contactForm.message || "(no message)",
+        _subject: `New Huginn Assist inquiry: ${contactForm.business || contactForm.name}`,
+        source: "Huginn Assist contact form",
+      });
+      setContactStatus("sent");
+    } catch {
+      setContactStatus("error");
+    }
   };
 
   return (
@@ -233,216 +309,111 @@ export default function Page() {
       {/* Decorative background layers (pure CSS, defined in globals.css) */}
       <div aria-hidden="true" className="page-grid" />
 
-      <section className="relative">
+      <header className="sticky top-0 z-50 border-b border-slate-800/60 bg-slate-950/80 backdrop-blur">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-6 py-3">
+          <a href="#top" className="flex items-center gap-3">
+            <Image
+              src="/huginn-logo.png"
+              alt="Huginn Assist logo"
+              width={36}
+              height={36}
+              className="rounded-lg"
+              priority
+            />
+            <span className="text-lg font-semibold text-white">Huginn Assist</span>
+          </a>
+
+          <nav aria-label="Main" className="hidden items-center gap-6 text-sm text-slate-300 md:flex">
+            <a href="#demo" className="hover:text-sky-300">Demo</a>
+            <a href="#pricing" className="hover:text-sky-300">Pricing</a>
+            <a href="#web-design" className="hover:text-sky-300">Web Design</a>
+            <a href="#faq" className="hover:text-sky-300">FAQ</a>
+          </nav>
+
+          <a
+            href="#contact"
+            className="rounded-xl bg-gradient-to-r from-sky-400 to-violet-500 px-4 py-2 text-sm font-medium text-white transition hover:scale-[1.03]"
+          >
+            Contact
+          </a>
+        </div>
+        <nav
+          aria-label="Main (mobile)"
+          className="flex justify-center gap-5 border-t border-slate-800/60 px-6 py-2 text-xs text-slate-300 md:hidden"
+        >
+          <a href="#demo">Demo</a>
+          <a href="#pricing">Pricing</a>
+          <a href="#web-design">Web Design</a>
+          <a href="#faq">FAQ</a>
+        </nav>
+      </header>
+
+      <section className="relative" id="top">
         <div aria-hidden="true" className="hero-glow" />
-        <div className="mx-auto max-w-6xl px-6 pb-24 pt-12 md:pb-32 md:pt-16">
+        <div className="mx-auto max-w-6xl px-6 pb-14 pt-14 md:pb-20 md:pt-20">
           <div className="mx-auto max-w-4xl text-center">
-            <div className="mb-10 flex items-center justify-center gap-6">
-              <div className="rounded-2xl border border-sky-400/20 bg-slate-900/70 p-2 shadow-[0_0_40px_rgba(56,189,248,0.10)] backdrop-blur">
-                <Image
-                  src="/huginn-logo.png"
-                  alt="Huginn Assist Logo"
-                  width={64}
-                  height={64}
-                  className="rounded-xl"
-                  priority
-                />
-              </div>
+            <p className="text-xs uppercase tracking-[0.3em] text-sky-300">
+              Huginn Assist — Albuquerque, New Mexico
+            </p>
 
-              <div className="text-left">
-                <p className="text-xs uppercase tracking-[0.3em] text-sky-300">
-                  ErickAutomation
-                </p>
-                <p className="mt-1 text-2xl font-semibold text-white">
-                  Huginn Assist
-                </p>
-                <p className="mt-1 text-sm text-slate-400">
-                  AI-powered business assistant for customer interaction and lead capture
-                </p>
-              </div>
-            </div>
-
-            <h1 className="text-5xl font-semibold leading-[1.02] tracking-tight text-white md:text-7xl">
-              AI assistant that answers customers and captures leads automatically
+            <h1 className="mt-5 text-4xl font-semibold leading-[1.05] tracking-tight text-white sm:text-5xl md:text-7xl">
+              Never miss another customer.
             </h1>
 
             <p className="mx-auto mt-6 max-w-2xl text-lg leading-8 text-slate-300 md:text-xl">
-              Try it live below — no signup needed.
-            </p>
-
-            <p className="mt-2 text-sm font-medium text-sky-300">
-              Built for real small-business use.
+              Huginn Assist answers your customers’ questions and captures their name and number 24/7 — evenings, weekends, and while you’re on the job. Built for Albuquerque auto shops, landscapers, and local service businesses.
             </p>
 
             <div className="mt-8 flex flex-wrap justify-center gap-4">
-              <a
-                href="#demo"
-                className="rounded-2xl bg-gradient-to-r from-sky-400 to-violet-500 px-6 py-3 font-medium text-white shadow-lg shadow-sky-500/20 transition hover:scale-[1.03] hover:shadow-sky-400/30"
-              >
-                Try Huginn Assist
+              <a href="#demo" className={primaryButton}>
+                Try the live demo
               </a>
               <a
-                href="#system"
+                href="#pricing"
                 className="rounded-2xl border border-sky-400/30 bg-slate-900/60 px-6 py-3 font-medium text-sky-200 backdrop-blur transition hover:scale-[1.02] hover:border-sky-300"
               >
-                How It Works
-              </a>
-              <a
-                href="#web-design"
-                className="rounded-2xl border border-sky-400/30 bg-slate-900/60 px-6 py-3 font-medium text-sky-200 backdrop-blur transition hover:scale-[1.02] hover:border-sky-300"
-              >
-                Web Design
-              </a>
-              <a
-                href="#contact"
-                className="rounded-2xl border border-slate-700 bg-slate-900/30 px-6 py-3 font-medium text-slate-100 transition hover:scale-[1.02] hover:border-slate-500"
-              >
-                Contact Erick
+                See pricing
               </a>
             </div>
+
+            <p className="mt-4 text-sm text-slate-400">
+              Local in Albuquerque. No signup to try the demo.
+            </p>
           </div>
         </div>
       </section>
 
-      <section>
-        <div className="mx-auto max-w-4xl px-6 pb-10 text-center md:pb-14">
-          <p className="text-xl font-medium leading-8 text-sky-300 md:text-2xl">
-            Try the interactive demo to see how your business could respond to customers 24/7.
-          </p>
-        </div>
-      </section>
-
-      <section className="mx-auto max-w-6xl px-6 py-24" id="system">
-        <div className="grid gap-14 lg:grid-cols-[1fr_1fr] lg:items-start">
+      <section
+        ref={demoRef}
+        className="mx-auto max-w-6xl scroll-mt-28 px-6 py-14 md:py-20"
+        id="demo"
+      >
+        <div className="grid items-start gap-10 lg:grid-cols-[0.8fr_1.2fr] lg:gap-12">
           <div>
             <p className="text-sm uppercase tracking-[0.25em] text-sky-300">
-              What this does
+              Live demo
             </p>
             <h2 className="mt-3 text-3xl font-semibold text-white md:text-5xl">
-              Answers questions. Guides customers. Captures leads.
+              Ask it what your customers would ask.
             </h2>
-            <p className="mt-6 max-w-xl text-lg leading-8 text-slate-300">
-              Huginn Assist is designed for real customer interaction flow — helping businesses respond faster, guide visitors clearly, and reduce missed opportunities.
-            </p>
-          </div>
 
-          <div className="grid gap-4 sm:grid-cols-2">
-            {[
-              "Answer customer questions instantly",
-              "Guide conversations toward booking",
-              "Capture emails and phone numbers",
-              "Reduce missed opportunities",
-            ].map((item) => (
-              <div
-                key={item}
-                className="rounded-2xl bg-slate-900/40 p-6 text-slate-200 shadow-[0_10px_30px_rgba(2,6,23,0.18)] backdrop-blur transition hover:-translate-y-1"
-              >
-                <p className="text-base leading-7">{item}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      <section className="mx-auto max-w-6xl px-6 py-8 md:py-12">
-        <div className="rounded-[2rem] bg-slate-900/35 p-8 backdrop-blur md:p-10">
-          <div className="grid gap-8 md:grid-cols-3">
-            <div>
-              <p className="text-sm uppercase tracking-[0.25em] text-sky-300">
-                Analyze
-              </p>
-              <p className="mt-3 text-lg leading-8 text-slate-300">
-                Spot lead friction, weak contact flow, and missed opportunity risks.
-              </p>
-            </div>
-            <div>
-              <p className="text-sm uppercase tracking-[0.25em] text-sky-300">
-                Improve
-              </p>
-              <p className="mt-3 text-lg leading-8 text-slate-300">
-                Guide visitors through services, questions, and next steps more clearly.
-              </p>
-            </div>
-            <div>
-              <p className="text-sm uppercase tracking-[0.25em] text-sky-300">
-                Capture
-              </p>
-              <p className="mt-3 text-lg leading-8 text-slate-300">
-                Collect contact details so follow-up doesn’t get lost.
-              </p>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <section className="mx-auto max-w-6xl px-6 py-24">
-        <div className="grid gap-12 md:grid-cols-3 md:items-start">
-          <div className="md:col-span-1">
-            <p className="text-sm uppercase tracking-[0.25em] text-sky-300">
-              Designed for businesses that
-            </p>
-            <h2 className="mt-3 text-3xl font-semibold text-white">
-              Need faster response without more manual work
-            </h2>
-          </div>
-
-          <div className="md:col-span-2 grid gap-4 sm:grid-cols-3">
-            {[
-              "Get leads but don’t respond fast enough",
-              "Miss opportunities due to delayed follow-up",
-              "Want a simple way to capture and respond automatically",
-            ].map((item) => (
-              <div
-                key={item}
-                className="rounded-2xl bg-slate-900/30 p-6 text-slate-300"
-              >
-                <p className="text-base leading-7">{item}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      <section className="mx-auto max-w-6xl px-6 py-24" id="demo">
-        <div className="mb-8 flex flex-wrap gap-3">
-          {[
-            "Customer Q&A",
-            "Follow-up Aware",
-            "Lead Capture",
-            "Booking Guidance",
-            "Business Flow",
-          ].map((item) => (
-            <span
-              key={item}
-              className="rounded-full border border-sky-400/20 bg-slate-900/60 px-4 py-2 text-sm text-sky-200 backdrop-blur"
-            >
-              {item}
-            </span>
-          ))}
-        </div>
-
-        <div className="grid items-start gap-12 lg:grid-cols-[0.8fr_1.2fr]">
-          <div>
-            <p className="text-sm uppercase tracking-[0.25em] text-sky-300">
-              Try Huginn Assist
-            </p>
-            <h2 className="mt-3 text-4xl font-semibold text-white md:text-5xl">
-              Talk with my business assistant
-            </h2>
-            <p className="mt-6 max-w-xl text-lg leading-8 text-slate-300">
-              Huginn Assist is the business-facing system in my Huginn ecosystem — built to answer questions, guide conversations, support service flow, and capture leads naturally.
-            </p>
+            <ul className="mt-6 space-y-3 text-lg leading-8 text-slate-300">
+              <li>Answers customer questions, day or night</li>
+              <li>Guides visitors toward booking</li>
+              <li>Captures name, phone, and email, and tells you right away</li>
+            </ul>
 
             <p className="mt-8 text-slate-300">
-              Try one of these prompts or type your own:
+              Tap a prompt or type your own:
             </p>
 
             <div className="mt-4 flex flex-wrap gap-3">
               {PROMPTS.map((prompt) => (
                 <button
                   key={prompt}
+                  type="button"
                   onClick={() => handlePromptClick(prompt)}
-                  className="rounded-2xl border border-slate-700 bg-slate-900/40 px-4 py-2 text-sm font-medium text-slate-100 transition hover:scale-[1.02] hover:border-sky-400 hover:bg-slate-800/60 hover:text-sky-300"
+                  className="rounded-2xl border border-slate-700 bg-slate-900/40 px-4 py-2 text-left text-sm font-medium text-slate-100 transition hover:scale-[1.02] hover:border-sky-400 hover:bg-slate-800/60 hover:text-sky-300"
                 >
                   {prompt}
                 </button>
@@ -450,13 +421,13 @@ export default function Page() {
             </div>
 
             <p className="mt-8 text-sm text-sky-300">
-              This is an interactive demo with prepared answers to common questions.
+              Interactive demo with prepared answers.
             </p>
           </div>
 
           <div className="relative">
             <div className="absolute -inset-6 -z-10 rounded-[2rem] bg-gradient-to-r from-sky-500/20 to-violet-500/20 blur-3xl" />
-            <div className="rounded-[2rem] bg-slate-950/90 p-6 shadow-[0_20px_80px_rgba(2,6,23,0.7)] backdrop-blur">
+            <div className="rounded-[2rem] bg-slate-950/90 p-5 shadow-[0_20px_80px_rgba(2,6,23,0.7)] backdrop-blur md:p-6">
               <div className="mb-4 flex items-center justify-between">
                 <div>
                   <p className="text-sm uppercase tracking-[0.2em] text-sky-300">
@@ -471,7 +442,11 @@ export default function Page() {
                 </span>
               </div>
 
-              <div className="h-[420px] overflow-y-auto rounded-3xl bg-gradient-to-b from-slate-900/80 to-slate-950 p-4">
+              <div
+                ref={chatRef}
+                aria-live="polite"
+                className="h-[360px] overflow-y-auto rounded-3xl bg-gradient-to-b from-slate-900/80 to-slate-950 p-4 md:h-[420px]"
+              >
                 <div className="space-y-4">
                   {messages.map((message, index) => (
                     <div
@@ -497,15 +472,17 @@ export default function Page() {
               <div className="mt-4 flex gap-2">
                 <input
                   type="text"
+                  aria-label="Message the demo assistant"
                   value={inputValue}
                   onChange={(e) => setInputValue(e.target.value)}
                   onKeyDown={(e) => {
                     if (e.key === "Enter") handleSend();
                   }}
-                  placeholder="Ask about services, pricing, booking, or lead capture..."
+                  placeholder="Ask about pricing, services…"
                   className="w-full rounded-2xl border border-slate-700 bg-slate-900/80 px-4 py-3 text-sm text-slate-100 outline-none placeholder:text-slate-500"
                 />
                 <button
+                  type="button"
                   onClick={handleSend}
                   className="rounded-2xl bg-gradient-to-r from-sky-400 to-violet-500 px-5 py-3 text-sm font-medium text-white transition hover:scale-[1.02]"
                 >
@@ -519,34 +496,45 @@ export default function Page() {
                   className="mt-5 space-y-3 rounded-3xl bg-slate-900/70 p-4"
                 >
                   <p className="text-sm font-medium text-sky-300">
-                    Request Huginn Assist
+                    Leave your details and Erick will reply
                   </p>
 
                   <input
                     type="text"
                     name="name"
+                    aria-label="Your name"
                     value={leadForm.name}
                     onChange={handleLeadChange}
                     placeholder="Your name"
-                    className="w-full rounded-2xl border border-slate-700 bg-slate-950 px-4 py-3 text-sm text-slate-100 outline-none placeholder:text-slate-500"
+                    required
+                    className={inputClass}
                   />
-
-                  <input
-                    type="email"
-                    name="email"
-                    value={leadForm.email}
-                    onChange={handleLeadChange}
-                    placeholder="Your email"
-                    className="w-full rounded-2xl border border-slate-700 bg-slate-950 px-4 py-3 text-sm text-slate-100 outline-none placeholder:text-slate-500"
-                  />
-
                   <input
                     type="text"
                     name="business"
+                    aria-label="Business name"
                     value={leadForm.business}
                     onChange={handleLeadChange}
-                    placeholder="Business name or industry"
-                    className="w-full rounded-2xl border border-slate-700 bg-slate-950 px-4 py-3 text-sm text-slate-100 outline-none placeholder:text-slate-500"
+                    placeholder="Business name"
+                    className={inputClass}
+                  />
+                  <input
+                    type="tel"
+                    name="phone"
+                    aria-label="Phone (for texting)"
+                    value={leadForm.phone}
+                    onChange={handleLeadChange}
+                    placeholder="Phone (for texting)"
+                    className={inputClass}
+                  />
+                  <input
+                    type="email"
+                    name="email"
+                    aria-label="Email"
+                    value={leadForm.email}
+                    onChange={handleLeadChange}
+                    placeholder="Email"
+                    className={inputClass}
                   />
 
                   <button
@@ -563,55 +551,105 @@ export default function Page() {
                     </p>
                   ) : (
                     <p className="text-xs text-slate-400">
-                      Your details go straight to Erick’s inbox.
+                      Your details go only to Erick at Huginn Assist. No spam, no sharing.
                     </p>
                   )}
                 </form>
               )}
 
               <p className="mt-4 text-sm text-slate-400">
-                Interactive demo: answers are prepared in advance to show how the conversation and lead capture flow work.
+                Interactive demo with prepared answers.
               </p>
             </div>
           </div>
         </div>
       </section>
 
-      <section className="mx-auto max-w-6xl px-6 py-24">
-        <div className="grid gap-14 lg:grid-cols-2 lg:items-start">
-          <div>
-            <p className="text-sm uppercase tracking-[0.25em] text-sky-300">
-              Why this matters
-            </p>
-            <h2 className="mt-3 text-4xl font-semibold text-white">
-              Businesses lose opportunities when response flow breaks down
-            </h2>
-            <p className="mt-6 max-w-xl text-lg leading-8 text-slate-300">
-              A lot of businesses lose opportunities because they respond too slowly, miss inquiries, or don’t have a clear process for handling leads. Huginn Assist is built to reduce that friction and help businesses respond faster and smarter.
-            </p>
-          </div>
-
-          <div className="rounded-[2rem] bg-gradient-to-br from-sky-500/10 to-violet-500/10 p-8">
-            <p className="text-sm uppercase tracking-[0.25em] text-sky-300">
-              Practical mindset
-            </p>
-            <h3 className="mt-3 text-3xl font-semibold text-white">
-              Built for real use cases
-            </h3>
-            <p className="mt-6 text-lg leading-8 text-slate-300">
-              I focus on real use cases, simple implementation paths, and systems that can grow over time instead of flashy tech that looks impressive but solves nothing.
-            </p>
-          </div>
+      <section className="mx-auto max-w-6xl scroll-mt-28 px-6 py-14 md:py-20" id="pricing">
+        <div className="max-w-3xl">
+          <h2 className="text-3xl font-semibold text-white md:text-5xl">
+            Simple pricing. No surprises.
+          </h2>
+          <p className="mt-5 text-lg leading-8 text-slate-300">
+            Every package is built around your services, hours, and pricing. You own your website, domain, and ad account. Ad spend is paid by you directly to Meta — I never hold your ad money.
+          </p>
         </div>
+
+        <div className="mt-10 grid gap-6 lg:grid-cols-3">
+          {PRICING.map((card) => (
+            <div
+              key={card.name}
+              className={`flex flex-col rounded-[2rem] p-7 ${
+                card.featured
+                  ? "border border-sky-400/50 bg-gradient-to-br from-sky-500/10 to-violet-500/10 shadow-glow-sky"
+                  : "border border-slate-800 bg-slate-900/40"
+              }`}
+            >
+              {card.featured && (
+                <span className="mb-3 w-fit rounded-full border border-sky-400/40 bg-sky-400/10 px-3 py-1 text-xs font-medium text-sky-200">
+                  Most complete
+                </span>
+              )}
+              <h3 className="text-2xl font-semibold text-white">{card.name}</h3>
+              <p className="mt-2 text-xl font-medium text-sky-300">{card.price}</p>
+              <p className="mt-3 text-slate-300">{card.forWho}</p>
+
+              <ul className="mt-5 flex-1 space-y-2 text-sm leading-6 text-slate-300">
+                {card.features.map((f) => (
+                  <li key={f} className="flex gap-2">
+                    <span aria-hidden="true" className="text-sky-300">•</span>
+                    <span>{f}</span>
+                  </li>
+                ))}
+              </ul>
+
+              <a
+                href="#contact"
+                onClick={() =>
+                  setContactForm((prev) => ({ ...prev, need: card.need }))
+                }
+                className={`mt-7 block text-center ${
+                  card.featured
+                    ? primaryButton
+                    : "rounded-2xl border border-sky-400/30 bg-slate-900/60 px-6 py-3 font-medium text-sky-200 transition hover:scale-[1.02] hover:border-sky-300"
+                }`}
+              >
+                {card.cta}
+              </a>
+            </div>
+          ))}
+        </div>
+
+        <div className="mt-8 rounded-[2rem] border border-violet-400/30 bg-violet-500/10 p-7">
+          <h3 className="text-2xl font-semibold text-white">
+            Now taking 3 founding clients in Albuquerque.
+          </h3>
+          <p className="mt-3 max-w-3xl text-lg leading-8 text-slate-200">
+            Growth System at $750 setup + $497/month for your first 3 months (then $697/month), or a Launch Website for $500 — in exchange for honest feedback and a testimonial if you’re happy. Founding price locked for 6 months.
+          </p>
+          <a
+            href="#contact"
+            onClick={() =>
+              setContactForm((prev) => ({ ...prev, need: "Not sure" }))
+            }
+            className={`mt-5 inline-block ${primaryButton}`}
+          >
+            Claim a founding spot
+          </a>
+        </div>
+
+        <p className="mt-6 max-w-4xl text-sm leading-6 text-slate-400">
+          50% of setup to start, 50% at launch. No guaranteed number of leads or sales — the guarantee is a system that is built, live, tracked, and honestly reported. You still close the jobs; Huginn Assist makes sure you never miss the inquiry.
+        </p>
       </section>
 
-      <section className="mx-auto max-w-6xl px-6 py-24" id="web-design">
-        <div className="grid gap-14 lg:grid-cols-2 lg:items-start">
+      <section className="mx-auto max-w-6xl scroll-mt-28 px-6 py-14 md:py-20" id="web-design">
+        <div className="grid gap-10 lg:grid-cols-2 lg:items-start lg:gap-14">
           <div>
             <p className="text-sm uppercase tracking-[0.25em] text-sky-300">
               Web Design
             </p>
-            <h2 className="mt-3 text-4xl font-semibold text-white">
+            <h2 className="mt-3 text-3xl font-semibold text-white md:text-4xl">
               Websites for local small businesses
             </h2>
             <p className="mt-6 max-w-xl text-lg leading-8 text-slate-300">
@@ -634,19 +672,22 @@ export default function Page() {
 
           <div className="rounded-[2rem] bg-gradient-to-br from-sky-500/10 to-violet-500/10 p-8">
             <p className="text-sm uppercase tracking-[0.25em] text-sky-300">
-              Portfolio
+              Example build
             </p>
             <h3 className="mt-3 text-3xl font-semibold text-white">
-              Bragi Studio
+              Example build: Bragi Studio
             </h3>
             <p className="mt-6 text-lg leading-8 text-slate-300">
               A one-page homepage for Bragi Studio, which turns customers’ pet photos into custom AI-made portraits in a choice of styles, with ordering through Etsy.
+            </p>
+            <p className="mt-3 text-sm text-slate-400">
+              Client examples are coming with my founding clients.
             </p>
             <a
               href="https://bragistudio.netlify.app"
               target="_blank"
               rel="noreferrer"
-              className="mt-8 inline-block rounded-2xl bg-slate-100 px-6 py-3 font-medium text-slate-950 transition hover:scale-[1.02]"
+              className="mt-6 inline-block rounded-2xl bg-slate-100 px-6 py-3 font-medium text-slate-950 transition hover:scale-[1.02]"
             >
               View the Bragi Studio site
             </a>
@@ -654,68 +695,209 @@ export default function Page() {
         </div>
       </section>
 
-      <section className="mx-auto max-w-6xl px-6 py-24">
-        <div className="max-w-2xl">
-          <p className="text-sm uppercase tracking-[0.25em] text-sky-300">
-            In development
-          </p>
-          <h2 className="mt-3 text-3xl font-semibold text-white">
-            Ember Companion
-          </h2>
-          <p className="mt-5 text-lg leading-8 text-slate-300">
-            A long-term AI companion system focused on memory, personality, and consistent interaction design.
-          </p>
-          <p className="mt-3 text-sm text-slate-400">
-            Part of the broader Huginn system currently in development.
+      <section className="mx-auto max-w-4xl scroll-mt-28 px-6 py-14 md:py-20" id="faq">
+        <h2 className="text-3xl font-semibold text-white md:text-4xl">
+          Common questions
+        </h2>
+        <div className="mt-8 space-y-3">
+          {FAQS.map((item) => (
+            <details
+              key={item.q}
+              className="group rounded-2xl border border-slate-800 bg-slate-900/40 p-5"
+            >
+              <summary className="cursor-pointer list-none text-lg font-medium text-white marker:content-none">
+                <span className="flex items-center justify-between gap-4">
+                  {item.q}
+                  <span aria-hidden="true" className="text-sky-300 transition group-open:rotate-45">
+                    +
+                  </span>
+                </span>
+              </summary>
+              <p className="mt-3 leading-7 text-slate-300">{item.a}</p>
+            </details>
+          ))}
+        </div>
+      </section>
+
+      <section className="mx-auto max-w-4xl px-6 py-10 md:py-14">
+        <div className="rounded-[2rem] bg-gradient-to-br from-sky-500/10 to-violet-500/10 p-8">
+          <h2 className="text-3xl font-semibold text-white">Hi, I’m Erick.</h2>
+          <p className="mt-4 text-lg leading-8 text-slate-300">
+            I’m local in Albuquerque. My background is property maintenance, customer service, and data work — I know what a missed call costs a small business because I’ve seen the other side of it. I build websites, lead-capture assistants, and Meta ad campaigns for local service businesses, and I prefer doing business in writing so everything’s clear.
           </p>
         </div>
       </section>
 
-      <section className="mx-auto max-w-6xl px-6 py-24" id="contact">
-        <div className="max-w-3xl">
-          <p className="text-sm uppercase tracking-[0.25em] text-sky-300">
-            Contact
-          </p>
-          <h2 className="mt-3 text-4xl font-semibold text-white md:text-5xl">
-            Want one for your business?
-          </h2>
+      <section className="mx-auto max-w-6xl scroll-mt-28 px-6 py-14 md:py-20" id="contact">
+        <div className="grid gap-10 lg:grid-cols-[0.8fr_1.2fr] lg:gap-14">
+          <div>
+            <h2 className="text-3xl font-semibold text-white md:text-5xl">
+              Tell me about your business.
+            </h2>
+            <p className="mt-5 text-lg leading-8 text-slate-300">
+              Prefer writing over phone calls? Same here. Send this form or email me — I reply within one business day.
+            </p>
 
-          <p className="mt-6 max-w-2xl text-lg leading-8 text-slate-300">
-            Reach out directly if you want Huginn Assist built around your services, pricing, and customer flow.
-          </p>
-
-          <a
-            href="mailto:erick.madrid@huginnassist.com"
-            className="mt-6 inline-block text-xl font-medium text-sky-300 underline underline-offset-4"
-          >
-            erick.madrid@huginnassist.com
-          </a>
-
-          <div className="mt-8 flex flex-wrap gap-4">
             <a
-              href="mailto:erick.madrid@huginnassist.com"
-              className="rounded-2xl bg-slate-100 px-6 py-3 font-medium text-slate-950 transition hover:scale-[1.02]"
+              href={`mailto:${CONTACT_EMAIL}`}
+              className="mt-6 inline-block break-all text-xl font-medium text-sky-300 underline underline-offset-4"
             >
-              Email Erick
+              {CONTACT_EMAIL}
             </a>
+            <p className="mt-3 text-slate-300">Albuquerque, New Mexico</p>
+            <p className="mt-1 text-slate-400">
+              Serving Albuquerque, Rio Rancho, Bernalillo, and nearby.
+            </p>
             <a
               href="https://www.tiktok.com/@erick.automation"
-              className="rounded-2xl border border-slate-700 bg-slate-900/30 px-6 py-3 font-medium text-slate-100 transition hover:scale-[1.02] hover:border-slate-500"
               target="_blank"
               rel="noreferrer"
+              className="mt-4 inline-block text-sm text-slate-400 underline underline-offset-4 hover:text-sky-300"
             >
               TikTok
             </a>
+          </div>
+
+          <div className="rounded-[2rem] bg-slate-900/50 p-6 md:p-8">
+            {contactStatus === "sent" ? (
+              <div role="status" className="py-8 text-center">
+                <h3 className="text-2xl font-semibold text-white">
+                  Thanks — I got your message.
+                </h3>
+                <p className="mt-3 text-slate-300">
+                  I’ll reply within one business day. If it’s urgent, email {CONTACT_EMAIL}.
+                </p>
+              </div>
+            ) : (
+              <form onSubmit={handleContactSubmit} className="space-y-4">
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <div>
+                    <label htmlFor="c-name" className="mb-1 block text-sm text-slate-300">
+                      Name*
+                    </label>
+                    <input
+                      id="c-name"
+                      type="text"
+                      name="name"
+                      required
+                      value={contactForm.name}
+                      onChange={handleContactChange}
+                      className={inputClass}
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="c-business" className="mb-1 block text-sm text-slate-300">
+                      Business name
+                    </label>
+                    <input
+                      id="c-business"
+                      type="text"
+                      name="business"
+                      value={contactForm.business}
+                      onChange={handleContactChange}
+                      className={inputClass}
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="c-phone" className="mb-1 block text-sm text-slate-300">
+                      Phone (for texting)
+                    </label>
+                    <input
+                      id="c-phone"
+                      type="tel"
+                      name="phone"
+                      value={contactForm.phone}
+                      onChange={handleContactChange}
+                      className={inputClass}
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="c-email" className="mb-1 block text-sm text-slate-300">
+                      Email*
+                    </label>
+                    <input
+                      id="c-email"
+                      type="email"
+                      name="email"
+                      required
+                      value={contactForm.email}
+                      onChange={handleContactChange}
+                      className={inputClass}
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label htmlFor="c-need" className="mb-1 block text-sm text-slate-300">
+                    What do you need?
+                  </label>
+                  <select
+                    id="c-need"
+                    name="need"
+                    value={contactForm.need}
+                    onChange={handleContactChange}
+                    className={inputClass}
+                  >
+                    {NEEDS.map((n) => (
+                      <option key={n} value={n}>
+                        {n}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label htmlFor="c-message" className="mb-1 block text-sm text-slate-300">
+                    Message
+                  </label>
+                  <textarea
+                    id="c-message"
+                    name="message"
+                    rows={4}
+                    value={contactForm.message}
+                    onChange={handleContactChange}
+                    className={inputClass}
+                  />
+                </div>
+
+                {/* Spam trap: hidden from people, filled in by bots. */}
+                <input
+                  type="text"
+                  name="gotcha"
+                  value={contactForm.gotcha}
+                  onChange={handleContactChange}
+                  tabIndex={-1}
+                  autoComplete="off"
+                  aria-hidden="true"
+                  className="hidden"
+                />
+
+                <button
+                  type="submit"
+                  disabled={contactStatus === "sending"}
+                  className={`w-full disabled:cursor-not-allowed disabled:opacity-60 ${primaryButton}`}
+                >
+                  {contactStatus === "sending" ? "Sending…" : "Send message"}
+                </button>
+
+                {contactStatus === "error" && (
+                  <p className="text-sm text-rose-300" role="alert">
+                    Something went wrong sending that. Please try again or email {CONTACT_EMAIL}.
+                  </p>
+                )}
+
+                <p className="text-xs text-slate-400">
+                  Your details go only to Erick at Huginn Assist. No spam, no sharing.
+                </p>
+              </form>
+            )}
           </div>
         </div>
       </section>
 
       <footer className="py-8 text-center text-sm text-slate-400">
-        <div>ErickAutomation | Huginn Assist | Web Design</div>
-        <div className="mt-1">
-          AI assistants and websites for local small businesses
-        </div>
-        <div className="mt-1">Contact: erick.madrid@huginnassist.com</div>
+        <div>© 2026 Huginn Assist · Albuquerque, New Mexico</div>
+        <div className="mt-1">Contact: {CONTACT_EMAIL}</div>
       </footer>
     </main>
   );
