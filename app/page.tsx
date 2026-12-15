@@ -171,6 +171,101 @@ const inputClass =
 const primaryButton =
   "rounded-2xl bg-gradient-to-r from-sky-400 to-violet-500 px-6 py-3 font-medium text-white shadow-lg shadow-sky-500/20 transition hover:scale-[1.03] hover:shadow-sky-400/30";
 
+// Sample builds: generic concept homepages drawn in HTML/CSS. No real business
+// names, cities, phone numbers or reviews. Always labeled as concept samples.
+const SAMPLES = [
+  {
+    key: "landscaping",
+    trade: "Landscaping",
+    label: "Sample Landscaping Co.",
+    headline: "Lawns, patios and seasonal cleanups",
+    area: "Serving your area",
+    services: ["Lawn care", "Patios and walkways", "Seasonal cleanup"],
+    chat: "After hours? Our assistant takes your name, phone and job details.",
+    ariaLabel: "Concept mockup of a sample landscaping company homepage",
+    caption:
+      "Sample landscaping company homepage — concept. Five-star reviews, services, service area, tap-to-call, and an instant quote form with AI after-hours capture.",
+    frame: "border-emerald-500/30 bg-emerald-950",
+    header: "bg-emerald-900",
+    hero: "from-emerald-800 to-emerald-950",
+    primary: "bg-emerald-400 text-emerald-950",
+    secondary: "border border-emerald-300/50 text-emerald-100",
+    chip: "bg-emerald-800/80 text-emerald-100",
+    chatBox: "bg-emerald-900/80 border border-emerald-400/30 text-emerald-100",
+    stars: "text-amber-300",
+  },
+  {
+    key: "auto",
+    trade: "Auto repair",
+    label: "Sample Auto Repair",
+    headline: "Brakes, oil changes and diagnostics",
+    area: "Serving your area",
+    services: ["Brakes", "Oil change", "Diagnostics"],
+    chat: "After closing time? Our assistant takes your name, phone and vehicle details.",
+    ariaLabel: "Concept mockup of a sample auto repair shop homepage",
+    caption:
+      "Sample auto repair shop homepage — concept. Services, hours, tap-to-call, and an AI assistant capturing name, phone, and vehicle details after closing time.",
+    frame: "border-blue-400/30 bg-blue-950",
+    header: "bg-blue-900",
+    hero: "from-blue-800 to-blue-950",
+    primary: "bg-orange-500 text-white",
+    secondary: "border border-orange-300/60 text-orange-100",
+    chip: "bg-blue-800/80 text-blue-100",
+    chatBox: "bg-blue-900/80 border border-orange-400/30 text-blue-100",
+    stars: "text-orange-300",
+  },
+] as const;
+
+function SampleMock({ sample }: { sample: (typeof SAMPLES)[number] }) {
+  return (
+    <div
+      role="img"
+      aria-label={sample.ariaLabel}
+      className={`relative overflow-hidden rounded-2xl border text-left ${sample.frame}`}
+    >
+      <div className={`flex items-center justify-between px-4 py-3 ${sample.header}`}>
+        <span className="text-sm font-semibold text-white">{sample.label}</span>
+        <span className="rounded-full bg-white/15 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-white">
+          Concept
+        </span>
+      </div>
+      <div className={`bg-gradient-to-br px-4 py-6 ${sample.hero}`}>
+        <p className="text-lg font-semibold leading-6 text-white">{sample.headline}</p>
+        <p className="mt-1 text-xs text-white/70">{sample.area}</p>
+        <p className={`mt-3 text-sm ${sample.stars}`}>
+          ★★★★★{" "}
+          <span className="text-xs text-white/70">Sample rating, part of the concept</span>
+        </p>
+        <div className="mt-4 flex flex-wrap gap-2">
+          <span className={`rounded-lg px-3 py-1.5 text-xs font-semibold ${sample.primary}`}>
+            Call or text us
+          </span>
+          <span className={`rounded-lg px-3 py-1.5 text-xs font-semibold ${sample.secondary}`}>
+            Get a free quote
+          </span>
+        </div>
+      </div>
+      <div className="space-y-3 px-4 py-4">
+        <div className="flex flex-wrap gap-2">
+          {sample.services.map((s) => (
+            <span key={s} className={`rounded-full px-3 py-1 text-xs ${sample.chip}`}>
+              {s}
+            </span>
+          ))}
+        </div>
+        <div className="grid grid-cols-2 gap-2">
+          <div className="h-7 rounded-md bg-white/10" />
+          <div className="h-7 rounded-md bg-white/10" />
+          <div className="col-span-2 h-7 rounded-md bg-white/10" />
+        </div>
+        <p className={`rounded-xl px-3 py-2 text-xs leading-5 ${sample.chatBox}`}>
+          {sample.chat}
+        </p>
+      </div>
+    </div>
+  );
+}
+
 export default function Page() {
   const [messages, setMessages] = useState<Message[]>([
     {
@@ -575,6 +670,65 @@ export default function Page() {
             </div>
           </div>
         </div>
+      </section>
+
+      <section className="mx-auto max-w-6xl scroll-mt-28 px-6 py-14 md:py-20" id="samples">
+        <div className="max-w-3xl">
+          <h2 className="text-3xl font-semibold text-white md:text-5xl">
+            Sample builds for your trade
+          </h2>
+          <p className="mt-5 text-lg leading-8 text-slate-300">
+            Concept homepages showing what I’d build for a shop like yours — reviews up front, tap-to-call, quote form, and the AI assistant catching after-hours inquiries. Labeled samples, not client sites — founding-client examples will replace these.
+          </p>
+        </div>
+
+        <div className="mt-10 grid gap-6 lg:grid-cols-3">
+          {SAMPLES.map((sample) => (
+            <div
+              key={sample.key}
+              className="flex flex-col rounded-[2rem] border border-slate-800 bg-slate-900/40 p-6"
+            >
+              <div className="mb-4 flex items-center justify-between gap-3">
+                <h3 className="text-xl font-semibold text-white">{sample.trade}</h3>
+                <span className="rounded-full border border-violet-400/40 bg-violet-400/10 px-3 py-1 text-xs font-medium text-violet-200">
+                  Concept sample
+                </span>
+              </div>
+              <SampleMock sample={sample} />
+              <p className="mt-4 text-sm leading-6 text-slate-300">{sample.caption}</p>
+            </div>
+          ))}
+
+          <div className="flex flex-col rounded-[2rem] border border-slate-800 bg-slate-900/40 p-6">
+            <div className="mb-4 flex items-center justify-between gap-3">
+              <h3 className="text-xl font-semibold text-white">Bragi Studio</h3>
+              <span className="rounded-full border border-sky-400/40 bg-sky-400/10 px-3 py-1 text-xs font-medium text-sky-200">
+                My own shop
+              </span>
+            </div>
+            <div className="flex flex-1 flex-col justify-center rounded-2xl border border-sky-400/30 bg-gradient-to-br from-sky-500/10 to-violet-500/10 p-6">
+              <p className="text-sm uppercase tracking-[0.25em] text-sky-300">Live example</p>
+              <p className="mt-3 text-lg leading-7 text-slate-200">
+                A real one-page site, built and running.
+              </p>
+              <a
+                href="https://bragistudio.netlify.app"
+                target="_blank"
+                rel="noreferrer"
+                className="mt-5 inline-block w-fit rounded-2xl bg-slate-100 px-6 py-3 font-medium text-slate-950 transition hover:scale-[1.02]"
+              >
+                View the Bragi Studio site
+              </a>
+            </div>
+            <p className="mt-4 text-sm leading-6 text-slate-300">
+              Bragi Studio — my own shop. Live example of the design and the assistant answering customer questions and capturing contact details.
+            </p>
+          </div>
+        </div>
+
+        <p className="mt-6 text-sm text-slate-400">
+          Client examples are coming with my founding clients.
+        </p>
       </section>
 
       <section className="mx-auto max-w-6xl scroll-mt-28 px-6 py-14 md:py-20" id="pricing">
