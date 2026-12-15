@@ -26,19 +26,21 @@ const PROMPTS = [
   "How much does it cost?",
   "I run an auto shop — how would this work?",
   "I run a landscaping company — how would this work?",
-  "Do you serve Albuquerque?",
+  "Do you work with businesses outside New Mexico?",
   "Can I talk to a human?",
 ];
 
 const REPLIES = {
-  cost: "Real numbers: a Launch Website is $750 one-time. Huginn Assist lead capture is $500 setup + $297/month. The full Growth System — website help, assistant, and Meta ads management — is $1,250 setup + $697/month, with ad budget paid directly to Meta. Right now I'm taking 3 founding clients in Albuquerque at $750 setup + $497/month for the first 3 months. Want me to send the breakdown? Leave your name and best email or phone below.",
+  cost: "Real numbers: a Launch Website is $750 one-time. Huginn Assist lead capture is $500 setup + $297/month. The full Growth System — website help, assistant, and Meta ads management — is $1,250 setup + $697/month, with ad budget paid directly to Meta. Right now I'm taking 3 founding clients at $750 setup + $497/month for the first 3 months. Want me to send the breakdown? Leave your name and best email or phone below.",
   auto: "For an auto shop, I'd train the assistant on your services, hours, and pricing. After hours it answers questions like 'Do you do brakes?' or 'How much for an oil change?', then captures the customer's name, phone, vehicle, and service needed, and notifies you instantly — so your morning starts with a callback list instead of missed calls. If you close early, it covers every evening inquiry. Want to see it answer as your shop? Leave your business name and best contact below. It doesn't book into your calendar by itself — it captures the job details and notifies you instantly so you can confirm the appointment with one text or call.",
   landscaping:
     "For a landscaping company, the assistant answers questions about services, service area, and free estimates, then captures name, phone, address area, and job type — cleanup, maintenance, sprinkler repair — even evenings and weekends when homeowners are searching. You get notified instantly and can reply first, which is usually who wins the job. Want a demo built around your services? Leave your business name and best contact below.",
-  albuquerque:
-    "Yes — I'm Erick, the owner, and I'm local in Albuquerque (I also serve Rio Rancho and Bernalillo). I do most things in writing so nothing gets lost: text me at (575) 489-9282, email erick.madrid@huginnassist.com, or use the form below and I'll reply within one business day. If you'd rather talk it through by phone, leave your number and a good time and I'll call you.",
+  remote:
+    "Yes — most of the setup is remote. Your website, ads, and AI assistant are built and managed online, and we communicate by text and email. I work with home-service businesses across the US.",
+  location:
+    "Yes — I'm Erick, the owner. I'm based in New Mexico and work with home-service businesses across the US, all remotely. I do most things in writing so nothing gets lost: text me at (575) 489-9282, email erick.madrid@huginnassist.com, or use the form below and I'll reply within one business day. If you'd rather talk it through by phone, leave your number and a good time and I'll call you.",
   human:
-    "Yes — I'm Erick, the owner, and I'm local in Albuquerque (I also serve Rio Rancho and Bernalillo). I do most things in writing so nothing gets lost: text me at (575) 489-9282, email erick.madrid@huginnassist.com, or use the form below and I'll reply within one business day. If you'd rather talk it through by phone, leave your number and a good time and I'll call you.",
+    "Yes — I'm Erick, the owner. I'm based in New Mexico and work with home-service businesses across the US, all remotely. I do most things in writing so nothing gets lost: text me at (575) 489-9282, email erick.madrid@huginnassist.com, or use the form below and I'll reply within one business day. If you'd rather talk it through by phone, leave your number and a good time and I'll call you.",
   fallback:
     "Good question — that one's better answered by Erick directly so you get an exact answer, not a guess. Leave your name and best email or phone below, or email erick.madrid@huginnassist.com, and he'll reply within one business day.",
 };
@@ -55,8 +57,12 @@ function getReply(input: string): Reply {
   if (/(\bauto\b|mechanic|brakes?|oil change|\btires?\b|garage|vehicle|car repair)/.test(t)) {
     return { text: REPLIES.auto, askContact: true };
   }
-  if (/(albuquerque|rio rancho|bernalillo|new mexico|\bnm\b|\bserve\b|local)/.test(t) && !/(cost|price|pricing|how much)/.test(t)) {
-    return { text: REPLIES.albuquerque, askContact: true };
+  const asksCost = /(cost|price|pricing|how much)/.test(t);
+  if (/(outside|other states?|out of state|nationwide|anywhere|remote|across the us|\bus\b|\busa\b|united states)/.test(t) && !asksCost) {
+    return { text: REPLIES.remote, askContact: true };
+  }
+  if (/(new mexico|\bnm\b|\bserve\b|where|located|based|service area)/.test(t) && !asksCost) {
+    return { text: REPLIES.location, askContact: true };
   }
   if (/(cost|price|pricing|how much|\brates?\b|\bfees?\b|package|monthly)/.test(t)) {
     return { text: REPLIES.cost, askContact: true };
@@ -130,6 +136,10 @@ const PRICING = [
 ];
 
 const FAQS = [
+  {
+    q: "Where do you work?",
+    a: "I’m based in New Mexico and serve home-service businesses across the US remotely. Setup, ads, and support are all handled online and in writing.",
+  },
   {
     q: "How fast can this be live?",
     a: "Websites in 7–14 days after I have your content. Lead capture typically within the first week. Ads launch in week two, after you approve everything paused.",
@@ -355,15 +365,15 @@ export default function Page() {
         <div className="mx-auto max-w-6xl px-6 pb-14 pt-14 md:pb-20 md:pt-20">
           <div className="mx-auto max-w-4xl text-center">
             <p className="text-xs uppercase tracking-[0.3em] text-sky-300">
-              Huginn Assist — Albuquerque, New Mexico
+              Huginn Assist — New Mexico · Serving the US
             </p>
 
-            <h1 className="mt-5 text-4xl font-semibold leading-[1.05] tracking-tight text-white sm:text-5xl md:text-7xl">
-              Never miss another customer.
+            <h1 className="mt-5 text-4xl font-semibold leading-[1.05] tracking-tight text-white sm:text-5xl md:text-6xl">
+              Websites + AI lead capture for home-service businesses
             </h1>
 
             <p className="mx-auto mt-6 max-w-2xl text-lg leading-8 text-slate-300 md:text-xl">
-              Huginn Assist answers your customers’ questions and captures their name and number 24/7 — evenings, weekends, and while you’re on the job. Built for Albuquerque auto shops, landscapers, and local service businesses.
+              Never miss a lead. I build your website, run your Meta ads, and set up an AI assistant that answers customer questions and captures name, phone, and email 24/7 — so after-hours inquiries become booked jobs, not lost voicemails.
             </p>
 
             <div className="mt-8 flex flex-wrap justify-center gap-4">
@@ -379,7 +389,7 @@ export default function Page() {
             </div>
 
             <p className="mt-4 text-sm text-slate-400">
-              Local in Albuquerque. No signup to try the demo.
+              Serving auto shops, landscapers, and home-service businesses across the US.
             </p>
           </div>
         </div>
@@ -624,7 +634,7 @@ export default function Page() {
 
         <div className="mt-8 rounded-[2rem] border border-violet-400/30 bg-violet-500/10 p-7">
           <h3 className="text-2xl font-semibold text-white">
-            Now taking 3 founding clients in Albuquerque.
+            Now taking 3 founding clients.
           </h3>
           <p className="mt-3 max-w-3xl text-lg leading-8 text-slate-200">
             Growth System at $750 setup + $497/month for your first 3 months (then $697/month), or a Launch Website for $500 — in exchange for honest feedback and a testimonial if you’re happy. Founding rate applies to your first 3 months; standard $697/month after that. No long contract — 90-day initial term, then month-to-month.
@@ -652,10 +662,10 @@ export default function Page() {
               Web Design
             </p>
             <h2 className="mt-3 text-3xl font-semibold text-white md:text-4xl">
-              Websites for local small businesses
+              Websites for home-service businesses
             </h2>
             <p className="mt-6 max-w-xl text-lg leading-8 text-slate-300">
-              I redesign outdated or broken websites and build new ones for local small businesses — restaurants, auto shops, salons, landscapers, and more.
+              I redesign outdated or broken websites and build new ones for home-service businesses across the US — auto shops, landscapers, contractors, and more.
             </p>
             <div className="mt-8 grid gap-4 sm:grid-cols-2">
               {[
@@ -728,7 +738,14 @@ export default function Page() {
         <div className="rounded-[2rem] bg-gradient-to-br from-sky-500/10 to-violet-500/10 p-8">
           <h2 className="text-3xl font-semibold text-white">Hi, I’m Erick.</h2>
           <p className="mt-4 text-lg leading-8 text-slate-300">
-            I’m local in Albuquerque. My background is property maintenance, customer service, and data work — I know what a missed call costs a small business because I’ve seen the other side of it. I build websites, lead-capture assistants, and Meta ad campaigns for local service businesses, and I prefer doing business in writing so everything’s clear.
+            I build websites and AI lead-capture systems for home-service businesses across the US, from my base in New Mexico. Everything is done in writing — text, email, or form — so nothing gets lost and you always have a record. Prefer to text?{" "}
+            <a
+              href="sms:+15754899282"
+              className="font-medium text-sky-300 underline underline-offset-4"
+            >
+              (575) 489-9282
+            </a>
+            .
           </p>
         </div>
       </section>
@@ -760,9 +777,9 @@ export default function Page() {
             >
               {CONTACT_EMAIL}
             </a>
-            <p className="mt-3 text-slate-300">Albuquerque, New Mexico</p>
+            <p className="mt-3 text-slate-300">New Mexico</p>
             <p className="mt-1 text-slate-400">
-              Serving Albuquerque, Rio Rancho, Bernalillo, and nearby.
+              Serving home-service businesses across the US.
             </p>
             <a
               href="https://www.tiktok.com/@erick.automation"
@@ -912,7 +929,7 @@ export default function Page() {
       </section>
 
       <footer className="py-8 text-center text-sm text-slate-400">
-        <div>© 2026 Huginn Assist · Albuquerque, New Mexico</div>
+        <div>© 2026 Huginn Assist · New Mexico · Serving home-service businesses across the US</div>
         <div className="mt-1">Contact: {CONTACT_EMAIL}</div>
         <p id="privacy" className="mx-auto mt-4 max-w-2xl px-6 text-xs leading-5 text-slate-400">
           Privacy: Details you send through this site go only to Erick at Huginn Assist. No spam, no sharing or selling. To have your details deleted, email {CONTACT_EMAIL}.
