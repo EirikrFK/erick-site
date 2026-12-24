@@ -457,9 +457,7 @@ export default function Page() {
         </nav>
       </header>
       <section className="relative" id="top">
-        <div aria-hidden="true
-          
-          " className="hero-glow" />
+        <div aria-hidden="true" className="hero-glow" />
         <div className="mx-auto max-w-6xl px-6 pb-14 pt-14 md:pb-20 md:pt-20">
           <div className="mx-auto max-w-4xl text-center">
             <p className="text-xs uppercase tracking-[0.3em] text-sky-300">
