@@ -433,6 +433,7 @@ export default function Page() {
             <a href="#pricing" className="hover:text-sky-300">Pricing</a>
             <a href="#web-design" className="hover:text-sky-300">Web Design</a>
             <a href="#faq" className="hover:text-sky-300">FAQ</a>
+                        <a href="/follow-up-system" className="hover:text-sky-300">Free course</a>
             <a href="sms:+15754899282" className="hover:text-sky-300">Text (575) 489-9282</a>
           </nav>
 
@@ -451,10 +452,10 @@ export default function Page() {
           <a href="#pricing">Pricing</a>
           <a href="#web-design">Web Design</a>
           <a href="#faq">FAQ</a>
+          <a href="/follow-up-system">Free course</a>
           <a href="sms:+15754899282">Text me</a>
         </nav>
       </header>
-
       <section className="relative" id="top">
         <div aria-hidden="true" className="hero-glow" />
         <div className="mx-auto max-w-6xl px-6 pb-14 pt-14 md:pb-20 md:pt-20">
