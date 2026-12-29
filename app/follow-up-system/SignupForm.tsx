@@ -12,17 +12,30 @@ import React, { useState } from "react";
 const ZOHO_ENDPOINT = "https://zbudsv-zngp.maillist-manage.com/weboptin.zc";
 const CONTACT_EMAIL = "erick.madrid@huginnassist.com";
 
-// Hidden fields from the Zoho Campaigns signup form "Follow-Up System"
-// (form ID 1752399000000049289, list "Follow-Up System").
+// Hidden fields copied character-for-character from the Zoho Campaigns
+// signup form's own embed code ("Follow-Up System", form ID
+// 1752399000000049289, list "Follow-Up System"), captured 2026-12-28.
+// NOTE: the form identifier field is zc_formIx (capital I), and Zoho
+// also requires zcvers, mode, zc_trackCode and viewFrom — a first
+// version built from partial notes missed these and Zoho silently
+// dropped the submissions. Match this set exactly.
 const ZOHO_HIDDEN_FIELDS: Record<string, string> = {
-  signupTmpName: "quick_form_26",
   submitType: "optinCustomView",
+  emailReportId: "",
   formType: "QuickForm",
   zx: "136d33ffc",
+  zcvers: "3.0",
+  oldListIds: "",
+  mode: "OptinCreateView",
   zcld: "11851c59b1bc0b083",
+  zctd: "",
+  document_domain: "",
   zc_Url: "zbudsv-zngp.maillist-manage.com",
-  zc_formlx:
+  new_optin_response_in: "0",
+  zc_trackCode: "ZCFORMVIEW",
+  zc_formIx:
     "3ze7069b98ea2543cfabebef59dfd47713ee4e7488d8eca33377b88e378ad22dc7",
+  viewFrom: "URL_ACTION",
 };
 
 const inputClass =
