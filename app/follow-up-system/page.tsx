@@ -136,8 +136,8 @@ export default function FollowUpSystemPage() {
                 Get the free course
               </h2>
               <p className="mt-3 leading-7 text-slate-300">
-                First name and email — that&rsquo;s it. Email 1 (the missed
-                call) comes first.
+                First name and email — that&rsquo;s it. Confirm from your
+                inbox and Email 1 (the missed call) comes first.
               </p>
               <div className="mt-6">
                 <SignupForm />
