@@ -28,7 +28,12 @@ const ZOHO_HIDDEN_FIELDS: Record<string, string> = {
   oldListIds: "",
   mode: "OptinCreateView",
   zcld: "11851c59b1bc0b083",
-  zctd: "",
+  // zctd carries the form's selected TOPIC token. It was empty until the
+  // "Marketing" topic was selected on the form (2026-12-28 evening), when
+  // Zoho's own embed code changed it to the value below. With the stale
+  // empty value, Zoho silently dropped submissions. If the form's topic
+  // ever changes, re-capture the embed code and update this value.
+  zctd: "11851c59b1bc0af71",
   document_domain: "",
   zc_Url: "zbudsv-zngp.maillist-manage.com",
   new_optin_response_in: "0",
