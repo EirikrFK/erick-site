@@ -2,12 +2,28 @@
 
 import React, { useState } from "react";
 
-// Same Formspree endpoint as the main site's forms. The destination email
-// (erick.madrid@huginnassist.com) is configured in the Formspree dashboard.
-// Signups are tagged with source "Follow-Up System mini-course signup" so
-// they are easy to tell apart from regular contact inquiries.
-const FORMSPREE_ENDPOINT = "https://formspree.io/f/xbgylvod";
+// Signups post directly to the Zoho Campaigns "Follow-Up System" list
+// (double opt-in is ON for the org, so Zoho emails a confirmation link
+// first; the course workflow starts only after the person confirms).
+// Zoho's weboptin endpoint does not return CORS headers, so the request
+// is sent with mode "no-cors": the submission lands, but the browser
+// cannot read Zoho's response — completing the request is treated as
+// success and the copy tells the visitor to check their inbox.
+const ZOHO_ENDPOINT = "https://zbudsv-zngp.maillist-manage.com/weboptin.zc";
 const CONTACT_EMAIL = "erick.madrid@huginnassist.com";
+
+// Hidden fields from the Zoho Campaigns signup form "Follow-Up System"
+// (form ID 1752399000000049289, list "Follow-Up System").
+const ZOHO_HIDDEN_FIELDS: Record<string, string> = {
+  signupTmpName: "quick_form_26",
+  submitType: "optinCustomView",
+  formType: "QuickForm",
+  zx: "136d33ffc",
+  zcld: "11851c59b1bc0b083",
+  zc_Url: "zbudsv-zngp.maillist-manage.com",
+  zc_formlx:
+    "3ze7069b98ea2543cfabebef59dfd47713ee4e7488d8eca33377b88e378ad22dc7",
+};
 
 const inputClass =
   "w-full rounded-2xl border border-slate-700 bg-slate-950 px-4 py-3 text-sm text-slate-100 outline-none placeholder:text-slate-500";
@@ -30,23 +46,19 @@ export default function SignupForm() {
 
     setStatus("sending");
     try {
-      const res = await fetch(FORMSPREE_ENDPOINT, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Accept: "application/json",
-        },
-        body: JSON.stringify({
-          name: form.name,
-          email: form.email,
-          _replyto: form.email,
-          _subject: `New Follow-Up System signup: ${form.name}`,
-          source: "Follow-Up System mini-course signup",
-          message:
-            "Please send me The Follow-Up System, the free 5-email mini-course from Huginn Assist.",
-        }),
+      const body = new URLSearchParams({
+        ...ZOHO_HIDDEN_FIELDS,
+        CONTACT_EMAIL: form.email.trim(),
+        FIRSTNAME: form.name.trim(),
       });
-      if (!res.ok) throw new Error(`Form service responded ${res.status}`);
+      await fetch(ZOHO_ENDPOINT, {
+        method: "POST",
+        mode: "no-cors",
+        headers: {
+          "Content-Type": "application/x-www-form-urlencoded",
+        },
+        body: body.toString(),
+      });
       setStatus("sent");
     } catch {
       setStatus("error");
@@ -57,13 +69,14 @@ export default function SignupForm() {
     return (
       <div role="status" className="py-6 text-center">
         <h3 className="text-2xl font-semibold text-white">
-          You&rsquo;re on the list.
+          One more step — check your email.
         </h3>
         <p className="mt-3 leading-7 text-slate-300">
-          Thanks — your signup reached Erick at Huginn Assist. Email 1 of The
-          Follow-Up System comes first, then one email a day for the next four
-          days. If you don&rsquo;t see it, check spam, or email{" "}
-          {CONTACT_EMAIL}.
+          We just sent a confirmation email from {CONTACT_EMAIL}. Click the
+          confirm link in it and you&rsquo;re in: Email 1 of The Follow-Up
+          System follows right after, then one email a day for the next four
+          days. Don&rsquo;t see it? Check spam — the confirmation has to be
+          clicked before anything else can reach you.
         </p>
       </div>
     );
